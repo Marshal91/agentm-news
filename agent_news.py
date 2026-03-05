@@ -637,21 +637,19 @@ async def startup():
     log.info("🚀 OlympTrade News Event Agent v1 starting...")
     scheduler = AsyncIOScheduler(timezone="UTC")
 
-    # Check calendar every 5 minutes
+    # Use async-native job — pass coroutine function directly
     scheduler.add_job(
-        lambda: asyncio.create_task(check_economic_events()),
+        check_economic_events,
         "interval",
         minutes=5,
         id="check_events",
-    )
-
-    # Run immediately on startup
-    scheduler.add_job(
-        lambda: asyncio.create_task(check_economic_events()),
-        "date",
-        run_date=datetime.now(timezone.utc) + timedelta(seconds=5),
+        misfire_grace_time=60,
     )
 
     scheduler.start()
     agent_status["running"] = True
     log.info("✅ Event monitor running — checking every 5 minutes")
+
+    # Run immediately on startup after a short delay
+    await asyncio.sleep(3)
+    await check_economic_events()
