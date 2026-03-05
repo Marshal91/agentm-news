@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>News Event Agent — OlympTrade</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Syne:wght@700&display=swap');
+  :root{
+    --bg:#03080f;--surface:#070f1a;--panel:#0b1623;--border:#0e2035;
+    --accent:#00d4ff;--green:#00ff88;--red:#ff3055;--yellow:#ffc107;
+    --muted:#3a5a7a;--text:#c8e0f0;--mono:'Share Tech Mono',monospace;
+    --head:'Syne',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:var(--mono);min-height:100vh;}
+
+  /* Grid background */
+  body::before{content:'';position:fixed;inset:0;
+    background-image:linear-gradient(var(--border) 1px,transparent 1px),
+                     linear-gradient(90deg,var(--border) 1px,transparent 1px);
+    background-size:40px 40px;opacity:.4;pointer-events:none;z-index:0;}
+
+  .wrap{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:16px;}
+
+  /* Header */
+  .header{display:flex;align-items:center;justify-content:space-between;
+    padding:14px 20px;border-bottom:1px solid var(--border);
+    background:linear-gradient(90deg,#001428,#00203d);}
+  .logo{font-family:var(--head);font-size:18px;color:var(--accent);letter-spacing:2px;}
+  .logo span{color:var(--yellow);}
+  .badge{background:#0a1f35;border:1px solid var(--yellow);color:var(--yellow);
+    font-size:10px;padding:3px 8px;border-radius:2px;letter-spacing:1px;}
+
+  /* Stats strip */
+  .stats-strip{display:grid;grid-template-columns:repeat(4,1fr);
+    border-bottom:1px solid var(--border);background:var(--surface);}
+  .stat{padding:10px 14px;border-right:1px solid var(--border);}
+  .stat:last-child{border-right:none;}
+  .sl{font-size:9px;color:var(--muted);letter-spacing:1px;margin-bottom:4px;}
+  .sv{font-size:18px;font-family:var(--head);color:var(--accent);}
+  .sv.g{color:var(--green);}
+  .sv.r{color:var(--red);}
+  .sv.y{color:var(--yellow);}
+
+  /* Next event banner */
+  .next-banner{background:linear-gradient(90deg,#001428,#0a1f35);
+    border:1px solid var(--yellow);border-radius:4px;
+    padding:12px 18px;margin:16px 0;display:flex;align-items:center;gap:12px;}
+  .next-label{font-size:10px;color:var(--yellow);letter-spacing:1px;}
+  .next-val{font-size:14px;color:var(--text);}
+  .next-countdown{margin-left:auto;font-size:20px;font-family:var(--head);color:var(--yellow);}
+
+  /* Tabs */
+  .tabs{display:flex;border-bottom:1px solid var(--border);background:var(--surface);}
+  .tab{padding:10px 20px;cursor:pointer;font-size:11px;letter-spacing:1px;
+    color:var(--muted);border-bottom:2px solid transparent;transition:.2s;}
+  .tab:hover{color:var(--text);}
+  .tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+
+  .page{display:none;padding:16px 0;}
+  .page.active{display:block;}
+
+  /* Panel */
+  .ph{background:var(--surface);border:1px solid var(--border);
+    border-bottom:none;padding:10px 14px;display:flex;
+    align-items:center;justify-content:space-between;}
+  .pt{font-size:10px;letter-spacing:2px;color:var(--accent);}
+  .panel{background:var(--panel);border:1px solid var(--border);margin-bottom:16px;}
+
+  /* Signal cards */
+  .sc{background:var(--panel);border:1px solid var(--border);
+    border-radius:3px;margin-bottom:10px;overflow:hidden;}
+  .sc-head{display:flex;align-items:center;gap:10px;padding:10px 14px;
+    background:var(--surface);border-bottom:1px solid var(--border);}
+  .sc-asset{font-family:var(--head);font-size:16px;}
+  .sc-dir{font-size:12px;padding:2px 8px;border-radius:2px;}
+  .sc-dir.call{background:#00ff8822;color:var(--green);border:1px solid var(--green);}
+  .sc-dir.put{background:#ff305522;color:var(--red);border:1px solid var(--red);}
+  .sc-conf{margin-left:auto;font-size:20px;font-family:var(--head);}
+  .sc-event{font-size:10px;color:var(--yellow);letter-spacing:1px;padding:2px 8px;
+    background:#ffc10715;border:1px solid #ffc10740;border-radius:2px;}
+  .sc-type-pre{font-size:10px;color:var(--accent);letter-spacing:1px;}
+  .sc-type-post{font-size:10px;color:var(--green);letter-spacing:1px;}
+  .sc-body{padding:10px 14px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;}
+  .sc-field{font-size:10px;}
+  .sc-field label{color:var(--muted);display:block;margin-bottom:2px;}
+  .sc-reasons{padding:8px 14px;border-top:1px solid var(--border);
+    font-size:10px;color:var(--muted);line-height:1.6;}
+  .sc-time{padding:6px 14px;border-top:1px solid var(--border);
+    font-size:9px;color:var(--muted);}
+
+  /* Calendar */
+  .cal-event{background:var(--panel);border:1px solid var(--border);
+    border-radius:3px;margin-bottom:8px;padding:12px 16px;
+    display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;}
+  .cal-type{font-size:11px;font-family:var(--head);padding:3px 10px;
+    border-radius:2px;text-align:center;min-width:60px;}
+  .cal-type.NFP{background:#00ff8822;color:var(--green);border:1px solid var(--green);}
+  .cal-type.CPI{background:#00d4ff22;color:var(--accent);border:1px solid var(--accent);}
+  .cal-type.FED{background:#ffc10722;color:var(--yellow);border:1px solid var(--yellow);}
+  .cal-type.GDP{background:#ff305522;color:var(--red);border:1px solid var(--red);}
+  .cal-info .name{font-size:12px;color:var(--text);margin-bottom:3px;}
+  .cal-info .meta{font-size:10px;color:var(--muted);}
+  .cal-countdown{font-size:14px;font-family:var(--head);color:var(--yellow);text-align:right;}
+  .cal-countdown.soon{color:var(--red);animation:pulse 1s infinite;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.5;}}
+
+  /* Buttons */
+  .btn{background:#0a1f35;border:1px solid var(--accent);color:var(--accent);
+    padding:8px 18px;cursor:pointer;font-family:var(--mono);font-size:11px;
+    letter-spacing:1px;border-radius:2px;transition:.2s;}
+  .btn:hover{background:var(--accent);color:var(--bg);}
+  .btn.y{border-color:var(--yellow);color:var(--yellow);}
+  .btn.y:hover{background:var(--yellow);color:var(--bg);}
+
+  /* Log */
+  .log-box{background:#020810;border:1px solid var(--border);
+    height:160px;overflow-y:auto;padding:10px;font-size:10px;line-height:1.8;}
+  .log-sig{color:var(--green);}
+  .log-alert{color:var(--yellow);}
+  .log-err{color:var(--red);}
+
+  /* Empty state */
+  .empty{text-align:center;padding:40px;color:var(--muted);font-size:12px;line-height:2;}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">📰 NEWS EVENT <span>AGENT</span></div>
+  <div style="font-size:11px;color:var(--muted)" id="eat-time">--:-- EAT</div>
+  <div class="badge">ECONOMIC CALENDAR</div>
+</div>
+
+<div class="stats-strip">
+  <div class="stat"><div class="sl">ALERTS SENT</div><div class="sv g" id="s-alerts">0</div></div>
+  <div class="stat"><div class="sl">NEXT EVENT</div><div id="s-next" style="font-size:11px;color:var(--yellow);padding-top:4px">Checking...</div></div>
+  <div class="stat"><div class="sl">EVENTS TODAY</div><div class="sv y" id="s-today">0</div></div>
+  <div class="stat"><div class="sl">LAST CHECK</div><div class="sv" id="s-check" style="font-size:12px;padding-top:4px">—</div></div>
+</div>
+
+<div class="wrap">
+
+  <div class="tabs">
+    <div class="tab active" onclick="showTab('signals')">📡 Signals</div>
+    <div class="tab" onclick="showTab('calendar')">📅 Calendar</div>
+    <div class="tab" onclick="showTab('log')">📋 Activity</div>
+  </div>
+
+  <!-- SIGNALS TAB -->
+  <div id="tab-signals" class="page active">
+    <div style="display:flex;gap:10px;margin-bottom:12px;align-items:center;">
+      <button class="btn y" onclick="manualCheck()">⚡ CHECK NOW</button>
+      <span id="check-st" style="font-size:10px;color:var(--muted)"></span>
+    </div>
+    <div id="signal-list">
+      <div class="empty">
+        ⏰ Waiting for next economic event...<br><br>
+        The agent fires signals:<br>
+        • <span style="color:var(--accent)">15 minutes BEFORE</span> each event (PRE)<br>
+        • <span style="color:var(--green)">5 minutes AFTER</span> each event (POST)<br><br>
+        Check the 📅 Calendar tab to see upcoming events.
+      </div>
+    </div>
+  </div>
+
+  <!-- CALENDAR TAB -->
+  <div id="tab-calendar" class="page">
+    <div class="ph" style="margin-bottom:0">
+      <div class="pt">UPCOMING HIGH-IMPACT EVENTS (US)</div>
+      <button class="btn" onclick="loadCalendar()">🔄 REFRESH</button>
+    </div>
+    <div id="calendar-list" class="panel" style="padding:14px">
+      <div class="empty">Loading calendar...</div>
+    </div>
+  </div>
+
+  <!-- LOG TAB -->
+  <div id="tab-log" class="page">
+    <div class="ph"><div class="pt">ACTIVITY LOG</div>
+      <button class="btn" onclick="clearLog()">CLEAR</button></div>
+    <div class="log-box" id="log-box"></div>
+  </div>
+
+</div>
+
+<script>
+const BASE = window.location.origin;
+let logLines = [];
+
+function showTab(name){
+  document.querySelectorAll('.tab').forEach((t,i)=>{
+    const names=['signals','calendar','log'];
+    t.classList.toggle('active', names[i]===name);
+  });
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  if(name==='calendar') loadCalendar();
+}
+
+function addLog(msg, cls=''){
+  const t=new Date().toLocaleTimeString();
+  logLines.unshift(`[${t}] ${msg}`);
+  if(logLines.length>100) logLines.pop();
+  const box=document.getElementById('log-box');
+  box.innerHTML=logLines.map(l=>`<div class="${cls}">${l}</div>`).join('');
+}
+
+function clearLog(){ logLines=[]; document.getElementById('log-box').innerHTML=''; }
+
+// Update EAT clock
+function updateClock(){
+  const eat = new Date().toLocaleString('en-KE',{
+    timeZone:'Africa/Nairobi',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false
+  });
+  document.getElementById('eat-time').textContent = eat + ' EAT';
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// Fetch status
+async function fetchStatus(){
+  try{
+    const d = await fetch(`${BASE}/`).then(r=>r.json());
+    document.getElementById('s-alerts').textContent = d.alerts_sent ?? 0;
+    document.getElementById('s-today').textContent  = d.events_today ?? 0;
+    if(d.next_event) document.getElementById('s-next').textContent = d.next_event;
+    if(d.last_check) document.getElementById('s-check').textContent =
+      new Date(d.last_check).toLocaleTimeString();
+  }catch(e){}
+}
+
+// Build signal card
+function buildSignal(s){
+  const isCall   = s.direction.includes('CALL');
+  const dirClass = isCall ? 'call' : 'put';
+  const confCol  = s.confidence>=85?'var(--green)':s.confidence>=75?'var(--yellow)':'var(--red)';
+  const typeClass= s.signal_type==='PRE'?'sc-type-pre':'sc-type-post';
+  const typeLabel= s.signal_type==='PRE'?'⏰ PRE-EVENT':'⚡ POST-EVENT';
+  const ts       = new Date(s.timestamp).toLocaleString('en-KE',{timeZone:'Africa/Nairobi'});
+  const src      = s.data_source==='LIVE'?'🟢 LIVE':'🟡 DEMO';
+
+  return `
+  <div class="sc">
+    <div class="sc-head">
+      <div class="sc-asset">${s.asset}</div>
+      <div class="sc-dir ${dirClass}">${s.direction}</div>
+      <div class="sc-event">${s.event_type}</div>
+      <div class="${typeClass}">${typeLabel}</div>
+      <div class="sc-conf" style="color:${confCol}">${s.confidence}%</div>
+    </div>
+    <div class="sc-body">
+      <div class="sc-field"><label>ENTRY PRICE</label>${s.price}</div>
+      <div class="sc-field"><label>EXPIRY</label>${s.expiry}</div>
+      <div class="sc-field"><label>RSI</label>${s.rsi}</div>
+      <div class="sc-field"><label>MOMENTUM</label>${s.momentum}%</div>
+      <div class="sc-field"><label>FORECAST</label>${s.forecast}</div>
+      <div class="sc-field"><label>PREVIOUS</label>${s.previous}</div>
+    </div>
+    <div class="sc-reasons">📋 ${(s.reasons||[]).join(' · ')}</div>
+    <div class="sc-time">${src} · Event: ${s.event_name} · ${ts}</div>
+  </div>`;
+}
+
+// Load signals
+async function loadSignals(){
+  try{
+    const d = await fetch(`${BASE}/signals?limit=30`).then(r=>r.json());
+    const el = document.getElementById('signal-list');
+    if(!d.signals || d.signals.length===0){
+      el.innerHTML='<div class="empty">⏰ No signals yet — waiting for next economic event...</div>';
+      return;
+    }
+    el.innerHTML = d.signals.map(buildSignal).join('');
+  }catch(e){}
+}
+
+// Load calendar
+async function loadCalendar(){
+  try{
+    const d = await fetch(`${BASE}/calendar`).then(r=>r.json());
+    const el = document.getElementById('calendar-list');
+    if(!d.events || d.events.length===0){
+      el.innerHTML='<div class="empty">No upcoming events found</div>';
+      return;
+    }
+    el.innerHTML = d.events.map(e=>{
+      const mins = e.mins_away;
+      const soon = Math.abs(mins) < 30;
+      const label = mins < 0
+        ? `${Math.abs(mins)}min ago`
+        : mins < 60
+          ? `${mins}min`
+          : `${Math.floor(mins/60)}h ${mins%60}m`;
+      return `
+      <div class="cal-event">
+        <div class="cal-type ${e.type}">${e.type}</div>
+        <div class="cal-info">
+          <div class="name">${e.name}</div>
+          <div class="meta">${e.eat_time} · Forecast: ${e.forecast} · Previous: ${e.previous}</div>
+        </div>
+        <div class="cal-countdown ${soon?'soon':''}">${label}</div>
+      </div>`;
+    }).join('');
+  }catch(e){
+    document.getElementById('calendar-list').innerHTML='<div class="empty">Failed to load calendar</div>';
+  }
+}
+
+// Manual check
+async function manualCheck(){
+  const st = document.getElementById('check-st');
+  st.textContent = 'Checking...';
+  try{
+    const d = await fetch(`${BASE}/check`,{method:'POST'}).then(r=>r.json());
+    st.textContent = d.next_event || 'Done';
+    addLog('Manual check triggered: '+d.next_event,'log-alert');
+    await loadSignals();
+  }catch(e){
+    st.textContent='Error';
+    addLog('Check failed: '+e,'log-err');
+  }
+}
+
+// Auto refresh
+setInterval(fetchStatus, 15000);
+setInterval(loadSignals, 20000);
+fetchStatus();
+loadSignals();
+addLog('News Event Agent dashboard loaded','log-sig');
+</script>
+</body>
+</html>

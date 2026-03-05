@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: olymptrade-news-agent
+    env: python
+    pythonVersion: "3.11.9"
+    region: oregon
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn agent_news:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: MIN_CONFIDENCE
+        value: "75"
+      - key: TRADE_AMOUNT
+        value: "5"
+      - key: PAYOUT_PCT
+        value: "80"
+      - key: TWELVE_DATA_KEY
+        sync: false
+      - key: TWILIO_ACCOUNT_SID
+        sync: false
+      - key: TWILIO_AUTH_TOKEN
+        sync: false
+      - key: TWILIO_WHATSAPP_FROM
+        value: "whatsapp:+14155238886"
+      - key: ALERT_WHATSAPP_TO
+        sync: false
